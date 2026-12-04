@@ -1,9 +1,13 @@
 package bank.service;
+//on work
 
 import java.util.Date;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
+
+import javax.swing.text.html.Option;
 
 import bank.exception.BankException;
 import bank.exception.InsufficientFundsException;
@@ -12,6 +16,10 @@ import bank.model.CurrentAccount;
 
 public class TransferService {
     private CurrentAccount FromAcc;
+    private AtomicBoolean flag = new AtomicBoolean(false);
+    private Object lock = new Object();
+    private AtomicBoolean failedRecieve = new AtomicBoolean(false);
+   private AtomicBoolean failedSend = new AtomicBoolean(false);
     private CurrentAccount ToAcc;
     final ReentrantLock lock1 = new ReentrantLock();
     final ReentrantLock lock2 = new ReentrantLock();
@@ -109,24 +117,71 @@ public class TransferService {
      * latch.countDown(); // counter 1 -> 0 (gate opens)
      */
 
-    public void DepositMoney1(int Amount, String Id, long customerID)
-            throws InvalidAmountException, InsufficientFundsException, BankException {
-        long Frombalance = FromAcc.currentBalance();
-        long Tobalance = ToAcc.currentBalance();
-        lock1.lock();
-        try {
-            FromAcc.withdraw(Amount);
-            ToAcc.deposit(Amount);
-
-        } catch (Exception e) {
-            if (FromAcc.currentBalance() != Frombalance)
-                FromAcc.deposit(Amount);
-            if (ToAcc.currentBalance() != Tobalance) {
-                ToAcc.withdraw(Amount);
-            }
-            System.out.println(e.getMessage());
-        } finally {
-            lock1.unlock();
+    public Optional<Thread> SendMoney1(int Amount, long CustomerID) {
+        if ((FromAcc.CustomerId() != CustomerID)) {
+            return Optional.empty();
         }
+        if (failedSend.get()) {
+            return Optional.empty();
+        }
+        Thread sendMoney = new Thread(() -> {
+            synchronized (lock) {
+                while (flag.get()) {
+                    try {
+                        // Thread.currentThread().wait(); this will throw error as we hold locks lock
+                        // not threads lock
+                        lock.wait();
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
+                try {
+                    FromAcc.withdraw(Amount);
+                    flag.set(true);
+                    lock.notifyAll();
+                } catch (InvalidAmountException | InsufficientFundsException | BankException e) {
+                    e.printStackTrace();
+                    failedSend.set(true);
+                    failedRecieve.set(true);
+                }
+            }
+        });
+        return Optional.ofNullable(sendMoney);
     }
+
+    // The rule is that the object you synchronize on must be the same object you
+    // call wait() and notifyAll()
+
+    public Optional<Thread> RecieveMoney1(int Amount, long CustomerID) {
+        if ((ToAcc.CustomerId() != CustomerID)) {
+            return Optional.empty();
+        }
+        if (failedRecieve.get() || failedSend.get()) {
+            return Optional.empty();
+        }
+        Thread recieveMoney = new Thread(() -> {
+            synchronized (lock) {
+                while (!flag.get()) {
+                    try {
+                        lock.wait();
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
+                try {
+                    ToAcc.deposit(Amount);
+                    flag.set(false);
+                    lock.notifyAll();
+                } catch (InvalidAmountException e) {
+                    e.printStackTrace();
+
+                }
+            }
+        });
+        return Optional.ofNullable(recieveMoney);
+    }
+
 }
+
+
+// learn the other locks and executer service and finish the logic

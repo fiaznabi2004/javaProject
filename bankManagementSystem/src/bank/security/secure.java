@@ -25,7 +25,7 @@ public class secure {
         this.flag = false;
     }
 
-    public void login(String Username, String Password, int Idx)
+    public synchronized void login(String Username, String Password, int Idx)
             throws AuthenticationException, AccountNotFoundException {
         if (!(this.Username.equals(Username))) {
             throw new AuthenticationException("Username Didnt match");
@@ -52,7 +52,7 @@ public class secure {
         this.flag = false;
     }
 
-    public void SignUp(String Username, String Password, String Confirmed_Password) throws AuthenticationException {
+    public synchronized void SignUp(String Username, String Password, String Confirmed_Password) throws AuthenticationException {
         if (!(Password.equals(Confirmed_Password))) {
             throw new AuthenticationException("Password didnt match");
         }
@@ -71,7 +71,7 @@ public class secure {
         }
     }
 
-    public void ForgotPassword(String Password, String NewPassword, String Confirmed_Password, int Idx)
+    public synchronized void ForgotPassword(String Password, String NewPassword, String Confirmed_Password, int Idx)
             throws AuthenticationException {
         if (!(this.Password.equals(Password))) {
             throw new AuthenticationException("Password didnt match");

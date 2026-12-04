@@ -33,7 +33,7 @@ public final class CurrentAccount implements Account { // as we dont want ot6hye
     }
 
     @Override
-    public void deposit(long amount) throws InvalidAmountException {
+    public synchronized void deposit(long amount) throws InvalidAmountException {
         if (amount <= 0) {
             throw new InvalidAmountException("Invalid Amount .. Try again");
         }
@@ -44,7 +44,7 @@ public final class CurrentAccount implements Account { // as we dont want ot6hye
     }
 
     @Override
-    public void withdraw(long amount) throws InvalidAmountException, InsufficientFundsException, BankException {
+    public synchronized void withdraw(long amount) throws InvalidAmountException, InsufficientFundsException, BankException {
         boolean flag = false;
         if (amount <= 0) {
             throw new InvalidAmountException("Invalid Amount");

@@ -36,7 +36,7 @@ public final class SavingsAccount implements Account {
 
     // constructor works as initializer
     @Override
-    public void deposit(long amount) throws InvalidAmountException {
+    public synchronized void deposit(long amount) throws InvalidAmountException {
         if (amount <= 0) {
             throw new InvalidAmountException("Invalid Amount");
         }
@@ -47,7 +47,7 @@ public final class SavingsAccount implements Account {
     }
 
     @Override
-    public void withdraw(long amount) throws InvalidAmountException, InsufficientFundsException {
+    public synchronized void withdraw(long amount) throws InvalidAmountException, InsufficientFundsException {
         if (amount <= 0) {
             throw new InvalidAmountException("Invalid Amount");
         }
