@@ -7,6 +7,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 
+import javax.naming.AuthenticationException;
 import javax.swing.text.html.Option;
 
 import bank.exception.BankException;
@@ -19,7 +20,7 @@ public class TransferService {
     private AtomicBoolean flag = new AtomicBoolean(false);
     private Object lock = new Object();
     private AtomicBoolean failedRecieve = new AtomicBoolean(false);
-   private AtomicBoolean failedSend = new AtomicBoolean(false);
+    private AtomicBoolean failedSend = new AtomicBoolean(false);
     private CurrentAccount ToAcc;
     final ReentrantLock lock1 = new ReentrantLock();
     final ReentrantLock lock2 = new ReentrantLock();
@@ -136,10 +137,11 @@ public class TransferService {
                     }
                 }
                 try {
+                    Thread.sleep(3000);
                     FromAcc.withdraw(Amount);
                     flag.set(true);
                     lock.notifyAll();
-                } catch (InvalidAmountException | InsufficientFundsException | BankException e) {
+                } catch (InvalidAmountException | InterruptedException | InsufficientFundsException | BankException e) {
                     e.printStackTrace();
                     failedSend.set(true);
                     failedRecieve.set(true);
@@ -169,10 +171,11 @@ public class TransferService {
                     }
                 }
                 try {
+                    Thread.sleep(3000);
                     ToAcc.deposit(Amount);
                     flag.set(false);
                     lock.notifyAll();
-                } catch (InvalidAmountException e) {
+                } catch (InvalidAmountException | InterruptedException e) {
                     e.printStackTrace();
 
                 }
@@ -181,7 +184,29 @@ public class TransferService {
         return Optional.ofNullable(recieveMoney);
     }
 
-}
+    public void interTransferCommunication(long CustomerID1, long CustomerID2, int Amount)
+            throws AuthenticationException, InterruptedException {
+        if (FromAcc.CustomerId() != CustomerID1 || ToAcc.CustomerId() != CustomerID2) {
+            throw new AuthenticationException("Id of the Users didn't match..");
+        }
+        Optional<Thread> sendMoney = SendMoney1(Amount, CustomerID1);
+        Optional<Thread> recieveMoney = RecieveMoney1(Amount, CustomerID2);
+        if (sendMoney.get() == null) {
+            throw new AuthenticationException("Id of the Users didn't match..");
+        }
+        if (recieveMoney.get() == null) {
+            throw new AuthenticationException("Id of the Users didn't match..");
+        }
 
+        Thread sendMoneyThread = sendMoney.get();
+        Thread recieveMoeyThread = recieveMoney.get();
+
+        sendMoneyThread.start();
+        recieveMoeyThread.start();
+        sendMoneyThread.join();
+        recieveMoeyThread.join();
+
+    }
+}
 
 // learn the other locks and executer service and finish the logic
