@@ -8,7 +8,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 
 import javax.naming.AuthenticationException;
-import javax.swing.text.html.Option;
 
 import bank.exception.BankException;
 import bank.exception.InsufficientFundsException;

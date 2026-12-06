@@ -1,5 +1,11 @@
 package bank;
 
+import java.io.BufferedWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
+import java.util.List;
 import java.util.Scanner;
 
 import javax.security.auth.login.AccountNotFoundException;
@@ -28,100 +34,63 @@ public class mainBank {
 
         try (Scanner sc = new Scanner(System.in)) {
             System.out.print("Choice : ");
-            int count = 0;
             int choice = sc.nextInt();
-            int z = count;
-            TransferService transferService = null;
-            AccountService accountService = null;
-            CurrentAccount currentAcc = null;
-            secure security = null;
-            switch (choice) {
-                case 1: {
-                    security = new secure(z);
-                    System.out.println("<<>>-<<>>-Login-<<>>-<<>>");
-                    System.out.print("Enter your Username : ");
-                    String UserName = sc.nextLine();
-                    System.out.print("Enter your Password : ");
-                    String Password = sc.nextLine();
-                    try {
-                        security.login(UserName, Password, z);
-                    } catch (AuthenticationException | AccountNotFoundException e) {
-                        System.out.println(e.getMessage());
-                    } finally {
-                        System.out.println("Thanks For Logging in ");
+            Path paths = Paths.get("src/bank/security/CheckingFlag.txt");
+            System.out.print("Enter your CustomerId : ");
+            long customerId = sc.nextLong();
+            boolean flag;
+            boolean Accounts;
+            try (BufferedWriter write = Files.newBufferedWriter(paths)) {
+                switch (choice) {
+                    case 1: {
+                        boolean flag1 = false;
+                        try (BufferedWriter writer = Files.newBufferedWriter(paths, StandardOpenOption.CREATE,
+                                StandardOpenOption.APPEND)) {
+                            List<String> lines = Files.readAllLines(paths);
+                            if (lines.size() == 0) {
+                                flag1 = true;
+                            }
+                            if (flag1) {
+                                for (String str : lines) {
+                                    String[] str1 = str.split(" , ");
+                                    if ((str1[0].equals(String.valueOf(customerId))
+                                            && (str1[1].equals(String.valueOf(true))))) {
+                                        System.out.println("Account already signed Up");
+                                        return;
+                                    }
+                                }
+                            }
+                            flag = false;
+                            secure security = new secure(flag);
+                            System.out.println("<<<<>>>>-Sign-Up-<<<<>>>>");
+                            System.out.print("Enter your UserName : ");
+                            String UserName = sc.next();
+                            System.out.print("Enter your Password : ");
+                            String Password = sc.next();
+                            System.out.print("Enter your Confirmed Password : ");
+                            String ConfirmedPassword = sc.next();
+                            security.SignUp(UserName, ConfirmedPassword, Password);
+                            flag = security.getFlag();
+                            Accounts = security.getFlag();
+                            String s = String.valueOf(customerId) + " , " + String.valueOf(flag) + " , "
+                                    + String.valueOf(Accounts);
+                            writer.write(s);
+                            writer.newLine();
+                            System.out.println("Thanks for Signing Up");
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                        break;
                     }
-                    break;
-                }
-                case 2: {
-                    System.out.println("<<<<<<>>>>>>-Withdraw-<<<<<<>>>>>>");
-                    System.out.print("Enter the Amount : ");
-                    long amount = sc.nextLong();
-                    try {
-                        currentAcc.withdraw(amount);
-                    } catch (InvalidAmountException | InsufficientFundsException | BankException e) {
-                        e.printStackTrace();
+                    case 2:{
+                        
+                        break;
                     }
-                    break;
+                    default:
+                        break;
                 }
-                case 3: {
-                    System.out.println("<<<<<<<>>>>>>>-Deposit-<<<<<<<>>>>>>>");
-                    System.out.print("Enter the Amount : ");
-                    long amount = sc.nextLong();
-                    try {
-                        currentAcc.deposit(amount);
-                    } catch (InvalidAmountException e) {
-                        e.printStackTrace();
-                    }
-                    break;
-                }
-                case 4: {
-                    System.out.println("<<<<<<>>>>>>-Withdraw-History-<<<<<<>>>>>>");
-                    currentAcc.WithdrawalHistory();
-                    break;
-                }
-                case 5: {
-                    System.out.println("<<<<<<<>>>>>>>-Deposit-History-<<<<<<<>>>>>>>");
-                    currentAcc.DepositHistory();
-                    break;
-                }
-                case 6: {
-                    System.out.println("<<<<<<<>-Forgot-Password-<>>>>>>>");
-                    System.out.print("Enter your Old Password :");
-                    String Pass = sc.nextLine();
-                    System.out.print("Enter your New Password : ");
-                    String NewPass = sc.nextLine();
-                    System.out.println("Confirm your Password : ");
-                    String Confirm_pass = sc.nextLine();
-                    security = new secure(z);
-                    try {
-                        security.ForgotPassword(Pass, NewPass, Confirm_pass, z);
-                    } catch (AuthenticationException e) {
-                        e.printStackTrace();
-                    }
-                    break;
-                }
-                case 7: {
-                    System.out.println("<<<<<<<<>-Sign-Up-<>>>>>>>>");
-                    System.out.print("Enter Your Username : ");
-                    String UserName = sc.nextLine();
-                    System.out.print("Enter Your Password : ");
-                    String Password = sc.nextLine();
-                    System.out.print("Enter Your Confirmed Password : ");
-                    String Confirmed_Password = sc.nextLine();
-                    security = new secure(z);
-                    try {
-                        security.SignUp(UserName, Password, Confirmed_Password);
-                    } catch (AuthenticationException e) {
-                        e.printStackTrace();
-                    }
-                    String id = String.valueOf(z);
-                    long customer_id = (long) (Math.floor(Math.random() * 1000 + Math.random()));
-                    currentAcc = new CurrentAccount(customer_id,id);
-                    break;
-                }
-                default:
-                    break;
             }
+        } catch (Exception e) {
         }
     }
 }
