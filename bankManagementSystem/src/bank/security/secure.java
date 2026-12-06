@@ -91,6 +91,9 @@ public class secure {
         if (!(this.Password.equals(Password))) {
             throw new AuthenticationException("Password didnt match");
         }
+        if (Password != NewPassword) {
+            throw new AuthenticationException("Passwords didnt match");
+        }
         String newStr = null;
         List<String> list = null;
         try (BufferedWriter writer = Files.newBufferedWriter(path, StandardOpenOption.CREATE,
