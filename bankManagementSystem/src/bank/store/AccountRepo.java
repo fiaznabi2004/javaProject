@@ -7,26 +7,24 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import bank.model.CurrentAccount;
-import bank.model.SavingsAccount;
 
 public class AccountRepo {
     List<CurrentAccount> CurrentAcc;
-    List<SavingsAccount> SavingAcc;
     Path path = Paths.get("data", "accounts.csv");
 
-    public AccountRepo(List<CurrentAccount> CurrentAcc, List<SavingsAccount> SavingAcc) {
+    public AccountRepo(List<CurrentAccount> CurrentAcc) {
         this.CurrentAcc = CurrentAcc;
-        this.SavingAcc = SavingAcc;
         load();
     }
 
-    public Optional<CurrentAccount> giveCurrentAccount(long customerId) {
+    public Optional<CurrentAccount> giveCurrentAccount(long customerId, boolean flag) {
         for (CurrentAccount currentAccount : CurrentAcc) {
-            if (currentAccount.CustomerId() == customerId) {
+            if (currentAccount.CustomerId() == customerId && flag == true) {
                 return Optional.of(currentAccount);
             }
         }
@@ -42,35 +40,19 @@ public class AccountRepo {
         }
     }
 
+    public void addCurrAcc(CurrentAccount acc, boolean flag) {
+        if (flag) {
+            CurrentAcc.add(acc);
+        }
+    }
+
     public List<CurrentAccount> FindAllCurrAcc() {
         return CurrentAcc;
     }
 
-    public List<SavingsAccount> FindAllSavingAcc() {
-        return SavingAcc;
-    }
-
-    public void removeSavingAcc(long customer_id) {
-        for (SavingsAccount acc : SavingAcc) {
-            if (acc.CustomerId() == customer_id) {
-                int idx = SavingAcc.indexOf(acc);
-                SavingAcc.remove(idx);
-            }
-        }
-    }
-
-    public Optional<SavingsAccount> giveSavingAccount(long customerId) {
-        for (SavingsAccount savingAccount : SavingAcc) {
-            if (savingAccount.CustomerId() == customerId) {
-                return Optional.of(savingAccount);
-            }
-        }
-        return Optional.empty();
-    }
-
-    public void writeFile(CurrentAccount c) {
+    public void writeFile(CurrentAccount c, boolean flag) {
         try (BufferedWriter writer = Files.newBufferedWriter(path, StandardOpenOption.CREATE)) {
-            writer.write(c.CustomerId() + " , " + c.Id());
+            writer.write(flag + " , " + c.CustomerId() + " , " + c.Id());
             writer.newLine();
 
         } catch (Exception e) {
@@ -78,12 +60,14 @@ public class AccountRepo {
         }
     }
 
-    public void writeAllFile() {
+    public void writeAllFile(boolean flag) {
         try (BufferedWriter writer = Files.newBufferedWriter(path, StandardOpenOption.CREATE)) {
             for (CurrentAccount c : CurrentAcc) {
-
-                writer.write(c.CustomerId() + " , " + c.Id());
-                writer.newLine();
+                if (flag) {
+                    writer.write(flag + " , " + c.CustomerId() + " , " + c.Id());
+                    writer.newLine();
+                }
+                ;
             }
 
         } catch (Exception e) {
