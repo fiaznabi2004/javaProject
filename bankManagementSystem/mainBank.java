@@ -6,7 +6,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Scanner;
 import bank.model.AccountType;
@@ -18,11 +20,13 @@ import bank.exception.InsufficientFundsException;
 import bank.exception.InvalidAmountException;
 import bank.model.Account;
 import bank.model.CurrentAccount;
+import bank.model.Transaction;
 import bank.model.TransactionType;
 import bank.security.secure;
 import bank.service.AccountService;
 import bank.service.TransferService;
 import bank.store.AccountRepo;
+import bank.store.transactionRepo;
 import bank.*;
 
 public class mainBank {
@@ -212,6 +216,11 @@ public class mainBank {
                 }
             }
             // Account creation part
+            AccountService account = new AccountService();
+            String id = " ";
+            AccountType Tx = null;
+            Map<Long, Transaction> transactionAcc = new HashMap<>();
+            List<CurrentAccount> currAccount = new ArrayList<>();
             boolean accPresent = false;
             Path pathx = Paths.get("data", "accounts.csv");
             if (!Files.exists(pathx))
@@ -223,6 +232,7 @@ public class mainBank {
                 if (x[0].equals(String.valueOf(customerId))) {
                     AccountCreate = Boolean.valueOf(x[2]);
                     isAvailable = Boolean.valueOf(x[1]);
+                    break;
                 }
             }
             System.out.println("Processing ... ");
@@ -231,6 +241,20 @@ public class mainBank {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
+            boolean flagx = false;
+            List<String> lines = Files.readAllLines(pathx);
+            if (lines.size() == 0) {
+                flagx = true;
+            }
+            if (!flagx) {
+                for (String string : lines) {
+                    String[] arr = string.split(" , ");
+                    CurrentAccount currAcc = new CurrentAccount(Long.valueOf(arr[1]), arr[2]);
+                    currAccount.add(currAcc);
+                }
+            }
+            AccountRepo repoCreate = new AccountRepo(currAccount);
+            transactionRepo transactionRepos = new transactionRepo(transactionAcc);
             if (isAvailable == true && AccountCreate == true) {
                 System.out.println("checking if the account is created or not .... ");
                 try {
@@ -238,7 +262,6 @@ public class mainBank {
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
-                List<String> lines = Files.readAllLines(pathx);
                 if (lines.size() != 0) {
                     for (String string : lines) {
                         String[] arr = string.split(" , ");
@@ -254,15 +277,7 @@ public class mainBank {
                         }
                     }
                 } else if (!accPresent) {
-                    List<CurrentAccount> currAccount = new ArrayList<>();
-                    for (String string : lines) {
-                        String[] arr = string.split(" , ");
-                        CurrentAccount currAcc = new CurrentAccount(Long.valueOf(arr[1]), arr[2]);
-                        currAccount.add(currAcc);
-                    }
-                    AccountRepo repoCreate = new AccountRepo(currAccount);
                     System.out.println("Create an Account : ");
-                    AccountService account = new AccountService();
                     System.out.print("Enter your Account Id : ");
                     try {
                         Thread.sleep(2000);
@@ -286,20 +301,159 @@ public class mainBank {
                     accPresent = true;
                     CurrentAccount currAcc = new CurrentAccount(customerId, stringId);
                     repoCreate.addCurrAcc(currAcc, accPresent);
+                    id = stringId;
+                    Tx = T;
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
                     repoCreate.writeAllFile(accPresent);
                 }
             } else {
                 System.out.println("Account creation problem");
                 return;
             }
+            if (Tx == null || id == " ") {
+                System.err.println("Something went Wrong");
+                return;
+            }
+            // Account services
+            System.out.println("Getting all the services ready ------");
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+
+            if (accPresent) {
+                Optional<CurrentAccount> acc = repoCreate.giveCurrentAccount(customerId, id, flag);
+                if (!acc.isPresent()) {
+                    System.out.println("Account is not present ");
+                    return;
+                }
+                CurrentAccount currentAccount1 = acc.get();
+                System.out.println("Enter your Service : ");
+                System.out.println("1 : WithDraw");
+                System.out.println("2 : Deposit");
+                System.out.println("3 : Current Balance");
+                System.out.println("4 : History");
+                System.out.println("5 : Send Money");
+                int choice1 = sc.nextInt();
+                switch (choice1) {
+                    case 1: {
+                        System.out.println(" ... Withdrawal Service ... ");
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                        }
+                        System.out.println("Enter the Amount u want to Withdraw : ");
+
+                        int Amount = sc.nextInt();
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                        }
+                        System.out.println("Do you want to Proceed(Y/N): ");
+                        String reply = sc.next();
+                        if (reply.equalsIgnoreCase("y")) {
+                            Optional<Transaction> withdrawService = account.WithDraw(currentAccount1, id, customerId,
+                                    Amount);
+                            if (!withdrawService.isPresent()) {
+                                System.err.println("Withdraw failed...");
+                                return;
+                            }
+                            Transaction transaction = withdrawService.get();
+                            transactionRepos.addRecordTransaction(transaction);
+                            transactionRepos.writeFile(transaction);
+                        } else {
+                            System.out.println("Action cancelled");
+                            return;
+                        }
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                        }
+                        System.out.println("Withdrawing..");
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                        }
+                        System.out.println("Withdrawal Done ... ");
+                        break;
+                    }
+                    case 2: {
+                        System.out.println("--- Depository Service ---");
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                        }
+                        System.out.println("Enter the Amount u want to deposit : ");
+                        int Amount = sc.nextInt();
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                        }
+                        System.out.println("Do you want to proceed(Y/N) : ");
+                        String reply = sc.next();
+                        if (reply.equalsIgnoreCase("y")) {
+                            Optional<Transaction> depositService = account.Deposit(currentAccount1, id, customerId,
+                                    Amount);
+                            if (!depositService.isPresent()) {
+                                System.err.println("Service failed ");
+                                return;
+                            }
+                            Transaction transaction = depositService.get();
+                            transactionRepos.addRecordTransaction(transaction);
+                            transactionRepos.writeFile(transaction);
+                        } else {
+                            System.out.println("Action Cancelled");
+                            return;
+                        }
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                        }
+                        System.out.println("Depositing .... ");
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException e) {
+                            e.printStackTrace();
+                        }
+                        System.out.println("Amount Deposited");
+                        break;
+                    }
+                    case 3: {
+                        //will do 
+                        break;
+                    }
+                    case 4: {
+                        //will do
+                        break;
+                    }
+                    case 5: {
+                        //in ctg
+                        break;
+                    }
+                    default: {
+                        System.err.println("Invalid.");
+                        return;
+                    }
+                }
+            } else {
+                System.out.println("Your Account is not present ...");
+                return;
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
-
-
-
-        //Account services
-        
     }
 }
 

@@ -19,8 +19,8 @@ public class transactionRepo {
     private final Map<Long, Transaction> map;
     Path path = Paths.get("data", "transaction.csv");
 
-    public transactionRepo() {
-        this.map = new HashMap<>();
+    public transactionRepo(Map<Long, Transaction> map) {
+        this.map = map;
         try {
             load();
         } catch (FileNotFoundException e) {

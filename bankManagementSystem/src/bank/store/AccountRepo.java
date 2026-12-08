@@ -22,9 +22,9 @@ public class AccountRepo {
         load();
     }
 
-    public Optional<CurrentAccount> giveCurrentAccount(long customerId, boolean flag) {
+    public Optional<CurrentAccount> giveCurrentAccount(long customerId, String id, boolean flag) {
         for (CurrentAccount currentAccount : CurrentAcc) {
-            if (currentAccount.CustomerId() == customerId && flag == true) {
+            if (currentAccount.CustomerId() == customerId && currentAccount.Id().equals(id) && flag == true) {
                 return Optional.of(currentAccount);
             }
         }
